@@ -477,7 +477,7 @@ static pid_t    spawn_child(const char* uri, int log_level)
             "playbin",
             uri_arg,
             "video-sink=amlvideosink",
-            "audio-sink=amlhalasink",
+            "audio-sink=pulsesink",
             NULL
         };
 
