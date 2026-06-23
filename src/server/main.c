@@ -207,13 +207,6 @@ int main(int argc, char **argv)
     memset(filelist, 0, sizeof(filelist));
     handle_argument(argc, argv, &is_loop, &log_level, filelist);
 
-    if (geteuid() != 0)
-    {
-        printf("You should run this player as a sudo.\n\n");
-        free_filelist(filelist);
-        return EXIT_FAILURE;
-    }
-
     if (access(SERVER_SOCKET_PATH, F_OK) == 0)
     {
         printf("Player is already running, or socket is not removed.\n");
