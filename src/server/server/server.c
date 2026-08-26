@@ -57,17 +57,19 @@ void*   run_server(void* data)
 
             full = false;
             client_fd = connect_new_client(server_fd, player, &full);
-            if (client_fd == 0)
+            if (client_fd <= 0)
             {
-                if (full == true)
-                {
-                    send_notify_message(client_fd, "too many clients", -1,
-                                        STATUS__TOOMANY, CMD_TYPE__NOTIFY,
-                                        CMD__NONE);
-                    close(client_fd);
-                }
-
                 LOG_ERROR("couldn't accpet new client");
+                continue;
+            }
+
+            if (full == true)
+            {
+                send_notify_message(client_fd, "too many clients", -1,
+                                    STATUS__TOOMANY, CMD_TYPE__NOTIFY,
+                                    CMD__NONE);
+                close(client_fd);
+                LOG_ERROR("reject client: too many clients");
                 continue;
             }
 
@@ -192,7 +194,7 @@ static int  connect_new_client(int server_fd, t_player* player, int* full)
     {
         LOG_WARN("too many clients");
         *full = true;
-        return 0;
+        return client_fd;
     }
 
     ret = add_client(client_id++, client_fd, player->client_pool);
