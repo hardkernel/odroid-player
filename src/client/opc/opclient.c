@@ -112,7 +112,7 @@ int opc_connect(OP_CLIENT* client)
     }
 
     fd = socket(PF_UNIX, SOCK_STREAM, 0);
-    if (client->client_fd < 0)
+    if (fd < 0)
     {
         LOG_ERROR("socket error: %s", strerror(errno));
         return false;
