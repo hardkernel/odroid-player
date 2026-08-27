@@ -31,3 +31,6 @@ INSTALL
 .deps
 .libs
 *.lo
+
+src/message/*.pb-c.c
+src/message/*.pb-c.h
