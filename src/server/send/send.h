@@ -21,6 +21,7 @@
 
 typedef struct s_client_pool    t_client_pool;
 typedef struct s_node           t_node;
+typedef struct s_player         t_player;
 
 bool        send_response(t_node* node, t_player* player, Status status,
                           size_t n_data, char** data, int* timeout);

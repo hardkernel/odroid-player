@@ -4,11 +4,10 @@
 #ifndef __RESPONSE_H__
 # define __RESPONSE_H__
 
-# include "../agmp/agmp_cmds.h"
+# include "../player/player.h"
 # include "../client/client.h"
 # include "../send/send.h"
 # include "../server/server.h"
-# include "../player/player.h"
 # include "../stream/stream.h"
 # include "../utils/fd_set.h"
 # include "../utils/queue.h"

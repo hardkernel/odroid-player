@@ -18,19 +18,8 @@
 ##########################################################################
 
 SUBDIRS = 
-AM_CPPFLAGS = -pthread -Wall
-if ENABLE_SUBTEC
-AM_CPPFLAGS += -DENABLE_SUBTEC
-endif
 
-plugin_LTLIBRARIES = libagmplayer.la libopclient.la
-libagmplayer_la_SOURCES = server/agmp/agmplayer.c \
-                          server/agmp/agmplayer.h
-libagmplayer_la_CFLAGS = $(GST_CFLAGS)
-libagmplayer_la_LDFLAGS = $(GST_LIBS)
-libagmplayer_la_LDFLAGS += -lgstpbutils-1.0 -lgsttag-1.0 -lgstaudio-1.0 \
-                           -lgstvideo-1.0 -lgstsecmemallocator \
-                           $(GST_BASE_LIBS) $(GST_LIBS) $(GST_PLUGINS_BASE_LIBS)
+plugin_LTLIBRARIES = libopclient.la
 libopclient_la_SOURCES = client/opc/opclient.c \
                          client/opc/opclient.h \
                          client/opc/opc_cmd.c \
@@ -56,8 +45,6 @@ libopclient_la_LDFLAGS = $(GST_LIBS)  $(PROTOBUF_C_LIBS)
 
 bin_PROGRAMS = odroid-player odroid-player-client
 odroid_player_SOURCES = server/main.c \
-                        server/agmp/agmp_cmds.c \
-                        server/agmp/agmp_utils.c \
                         server/client/client.c \
                         server/player/player.c \
                         server/playlist/playlist.c \
@@ -75,7 +62,9 @@ odroid_player_SOURCES = server/main.c \
 odroid_player_CFLAGS = $(GST_CFLAGS) $(PROTOBUF_C_CFLAGS)
 odroid_player_LDFLAGS = $(GST_LIBS) $(PROTOBUF_C_LIBS)
 odroid_player_LDFLAGS += -module -avoid-version
-odroid_player_LDADD = libagmplayer.la
+odroid_player_LDFLAGS += -lgstpbutils-1.0 -lgsttag-1.0 -lgstaudio-1.0 \
+                         -lgstvideo-1.0 \
+                         $(GST_BASE_LIBS) $(GST_LIBS) $(GST_PLUGINS_BASE_LIBS)
 
 odroid_player_client_SOURCES = client/main.c \
                                client/utils.c \

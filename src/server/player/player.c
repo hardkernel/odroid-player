@@ -88,7 +88,6 @@ t_player*   create_player(bool is_loop, int log_level)
     player->playlist = playlist;
     player->client_pool = client_pool;
     player->queue = queue;
-    player->agmp_handle = NULL;
     player->serv_thread_id = 0;
     player->resp_thread_id = 0;
     player->strm_thread_id = 0;
@@ -122,11 +121,10 @@ t_player*   create_player(bool is_loop, int log_level)
     return player;
 }
 
-bool    prepare_player(t_player* player, char** filelist, AGMP_CALLBACK cb)
+bool    prepare_player(t_player* player, char** filelist)
 {
     size_t  filenum;
 
-    (void)cb;
     assert(player != NULL);
 
     for (size_t i = 0; filelist[i] != NULL; i++)
@@ -464,10 +462,6 @@ static pid_t    spawn_child(const char* uri, int log_level)
         sigemptyset(&mask);
         pthread_sigmask(SIG_SETMASK, &mask, NULL);
 
-        setenv("XDG_RUNTIME_DIR", "/run/user/1000", 1);
-        setenv("GST_DEFAULT_V4L2_BUF_MODE", "DMA_BUF_IMPORT", 1);
-        setenv("V4L2_SET_AMLOGIC_DW_MODE", "1", 1);
-
         char uri_arg[BUFFER_SIZE];
         snprintf(uri_arg, sizeof(uri_arg), "uri=%s", uri);
 
@@ -476,8 +470,8 @@ static pid_t    spawn_child(const char* uri, int log_level)
             "-e",
             "playbin",
             uri_arg,
-            "video-sink=amlvideosink",
-            "audio-sink=pulsesink",
+            "video-sink=waylandsink fullscreen=true",
+            "audio-sink=autoaudiosink",
             NULL
         };
 

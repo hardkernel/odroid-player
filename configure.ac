@@ -86,22 +86,6 @@ AC_TYPE_UINT8_T
 dnl Checks for library functions.
 AC_FUNC_MALLOC
 
-dnl Check subtec is enabled
-# ENABLE_SUBTEC = false
-AC_ARG_ENABLE([subtec],
-              AS_HELP_STRING([--enable-subtec],[enable subtec filter + sink (default is no)]),
-              [
-                case "${enableval}" in
-                 yes) ENABLE_SUBTEC=true;;
-                 no)  ENABLE_SUBTEC=false;;
-                 *) AC_MSG_ERROR([bad value ${enableval} for --enable-subtec]) ;;
-                esac
-              ],
-              [echo "subtec is disabled"])
-AM_CONDITIONAL([ENABLE_SUBTEC], [test x$ENABLE_SUBTEC = xtrue])
-AC_MSG_NOTICE([subtec is $ENABLE_SUBTEC])
-AC_SUBST(ENABLE_SUBTEC)
-
 dnl Check GStreamer version. Use 1.20 by default
 GST_MAJORMINOR=1.0
 AC_SUBST(GST_MAJORMINOR)

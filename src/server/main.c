@@ -222,7 +222,7 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
-    ret = prepare_player(player, filelist, agmp_message_callback);
+    ret = prepare_player(player, filelist);
     if (ret == false)
     {
         LOG_ERROR("couldn't prepare player");

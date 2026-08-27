@@ -7,8 +7,6 @@
 # include <sys/types.h>
 # include <sys/time.h>
 
-# include "../agmp/agmplayer.h"
-# include "../agmp/agmp_utils.h"
 # include "../client/client.h"
 # include "../playlist/playlist.h"
 # include "../response/response.h"
@@ -19,8 +17,6 @@
 # include "../utils/watchdog.h"
 
 # define BUFFER_SIZE 1024
-
-typedef void (*AGMP_CALLBACK)(AGMP_HANDLE, AGMP_MESSAGE_TYPE, void*);
 
 typedef struct s_client_pool    t_client_pool;
 typedef struct s_playlist       t_playlist;
@@ -42,7 +38,6 @@ typedef struct s_player
     t_playlist*     playlist;
     t_client_pool*  client_pool;
     t_queue*        queue;
-    AGMP_HANDLE     agmp_handle;    /* unused in fork-mode, kept for ABI */
     pthread_t       serv_thread_id;
     pthread_t       resp_thread_id;
     pthread_t       strm_thread_id;
@@ -71,7 +66,7 @@ typedef struct s_player
 } t_player;
 
 t_player*   create_player(bool is_loop, int log_level);
-bool        prepare_player(t_player* player, char** filelist, AGMP_CALLBACK cb);
+bool        prepare_player(t_player* player, char** filelist);
 bool        start_player(t_player* player);
 void        clear_player(t_player* player);
 void        wait_player(t_player* player);
