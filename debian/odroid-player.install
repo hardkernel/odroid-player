@@ -1,0 +1,3 @@
+usr/bin/odroid-player
+usr/bin/odroid-player-client
+usr/lib/*/libopclient.so*

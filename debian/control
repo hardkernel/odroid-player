@@ -23,13 +23,31 @@ Standards-Version: 4.7.2
 
 Package: odroid-player
 Architecture: arm64
-Depends: libprotobuf-c1,
+Depends: odroid-player-odroidc5 | odroid-player-odroidr1,
+         libprotobuf-c1,
          ${shlibs:Depends},
          ${misc:Depends}
-Recommends: gstreamer1.0-amlogic,
-            gstreamer1.0-realtek
-Description: Simple media player for ODROID based on
- AGMPlayer(Amlogic GStreamer Media Player). This package offers media server
+Description: Simple media player. This package offers media server
+ for playback and CLI client to control the server.
+
+Package: odroid-player-odroidc5
+Architecture: arm64
+Depends: gstreamer1.0-amlogic,
+         libprotobuf-c1,
+         odroid-player,
+         ${shlibs:Depends},
+         ${misc:Depends}
+Description: Simple media player for ODROID-C5. This package offers media server
+ for playback and CLI client to control the server.
+
+Package: odroid-player-odroidr1
+Architecture: arm64
+Depends: gstreamer1.0-realtek,
+         libprotobuf-c1,
+         odroid-player,
+         ${shlibs:Depends},
+         ${misc:Depends}
+Description: Simple media player for ODROID-R1. This package offers media server
  for playback and CLI client to control the server.
 
 Package: odroid-player-example

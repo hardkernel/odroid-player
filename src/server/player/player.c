@@ -14,7 +14,7 @@
 t_player*   g_player;
 
 static void*    run_player(void* data);
-static pid_t    spawn_child(const char* uri, int log_level);
+static pid_t    spawn_child(const char* uri, t_player* player);
 static bool     forward_playlist(t_player* player);
 static bool     backward_playlist(t_player* player);
 
@@ -85,6 +85,13 @@ t_player*   create_player(bool is_loop, int log_level)
         return NULL;
     }
 
+    player->board_handler = (t_board_handler*)malloc(sizeof(t_board_handler));
+    if (player->board_handler == NULL)
+    {
+        LOG_FATAL("malloc error: %s", strerror(errno));
+        return NULL;
+    }
+
     player->playlist = playlist;
     player->client_pool = client_pool;
     player->queue = queue;
@@ -124,6 +131,7 @@ t_player*   create_player(bool is_loop, int log_level)
 bool    prepare_player(t_player* player, char** filelist)
 {
     size_t  filenum;
+    int     ret;
 
     assert(player != NULL);
 
@@ -149,6 +157,20 @@ bool    prepare_player(t_player* player, char** filelist)
     for (size_t i = 0; filelist[i] != NULL; i++)
     {
         free(filelist[i]);
+    }
+
+    ret = load_board(player->board_handler);
+    if (ret == EXIT_FAILURE)
+    {
+        LOG_ERROR("failed to load board plugin on player");
+        return false;
+    }
+
+    ret = set_board(player->board_handler);
+    if (ret == EXIT_FAILURE)
+    {
+        LOG_ERROR("failed to set board plugin on player");
+        return false;
     }
 
     return true;
@@ -254,6 +276,7 @@ void    clear_player(t_player* player)
     clear_playlist(player->playlist);
     clear_client_pool(player->client_pool);
     clear_queue(player->queue);
+    clear_board(player->board_handler);
 
     if (player->prev_resp != NULL)
     {
@@ -431,7 +454,7 @@ long long   get_player_position(t_player* player)
 
 /* ---------------- internals ---------------- */
 
-static pid_t    spawn_child(const char* uri, int log_level)
+static pid_t    spawn_child(const char* uri, t_player* player)
 {
     pid_t   pid;
 
@@ -462,22 +485,64 @@ static pid_t    spawn_child(const char* uri, int log_level)
         sigemptyset(&mask);
         pthread_sigmask(SIG_SETMASK, &mask, NULL);
 
-        char uri_arg[BUFFER_SIZE];
-        snprintf(uri_arg, sizeof(uri_arg), "uri=%s", uri);
+        t_board_handler*    handler;
+        char                video_sink[BUFFER_SIZE];
+        char                audio_sink[BUFFER_SIZE];
+        char                uri_path[BUFFER_SIZE];
+        char*               temp;
+        char**              env_list;
+        int                 idx;
+
+        handler = player->board_handler;
+
+        temp = handler->board_get_video_sink(handler->board);
+        snprintf(video_sink, sizeof(video_sink), "video-sink=%s", temp);
+        free(temp);
+
+        temp = handler->board_get_audio_sink(handler->board);
+        snprintf(audio_sink, sizeof(audio_sink), "audio-sink=%s", temp);
+        free(temp);
+
+        snprintf(uri_path, sizeof(uri_path), "uri=%s", uri);
+
+        env_list = handler->board_get_env_list(handler->board);
+        idx = 0;
+        while (env_list != NULL && env_list[idx] != NULL)
+        {
+            char*   env_key;
+            char*   env_val;
+
+            env_key = env_list[idx++];
+            if (env_key == NULL)
+                break;
+
+            LOG_DEBUG("ENV KEY: %s", env_key);
+
+            env_val = env_list[idx++];
+            if (env_val == NULL)
+                break;
+
+            LOG_DEBUG("ENV VALUE: %s", env_val);
+
+            setenv(env_key, env_val, 1);
+        }
+
+        LOG_DEBUG("uri: %s, video-sink: %s, audio-sink: %s",
+                  uri_path, video_sink, audio_sink);
 
         char* const argv[] = {
             "gst-launch-1.0",
             "-e",
             "playbin",
-            uri_arg,
-            "video-sink=waylandsink fullscreen=true",
-            "audio-sink=autoaudiosink",
+            uri_path,
+            video_sink,
+            audio_sink,
             NULL
         };
 
         /* Send child stdout/stderr to /dev/null on higher log_level
          * so it does not interfere the parent's logs. */
-        if (log_level >= 4)
+        if (player->log_level >= 4)
         {
             int devnull = open("/dev/null", O_WRONLY);
             if (devnull >= 0)
@@ -612,7 +677,7 @@ static void* run_player(void* data)
         LOG_DEBUG("play loop: spawning child for uri=%s", uri);
 
         /* Create new child for playback */
-        pid = spawn_child(uri, player->log_level);
+        pid = spawn_child(uri, player);
         if (pid < 0)
         {
             LOG_ERROR("failed to spawn child for uri=%s", uri);
