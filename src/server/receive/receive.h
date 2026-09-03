@@ -12,12 +12,12 @@
 # include <string.h>
 # include <netinet/in.h>
 
+# include "../common.h"
 # include "../send/send.h"
 # include "../utils/logger.h"
 # include "../../message/message.pb-c.h"
 
 # define MESSAGE_MAX_BYTE (1024 * 1024) /* 1MB */
-# define RECV_BUFFER_SIZE 128
 
 AMessage*   receive_message(int fd, int* timeout);
 void        free_message(AMessage* msg);

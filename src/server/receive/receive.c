@@ -90,7 +90,7 @@ static bool receive_message_length(int fd, size_t* len, int* timeout)
         }
         else
         {
-            static char temp_buf[RECV_BUFFER_SIZE];
+            static char temp_buf[BUFFER_SIZE];
 
             LOG_ERROR("recv error: %s", strerror(errno));
             sprintf(temp_buf, "recv error: %s", strerror(errno));
@@ -125,7 +125,7 @@ static bool receive_message_data(int fd, uint8_t* buf, size_t len, int* timeout)
         }
         else
         {
-            static char temp_buf[RECV_BUFFER_SIZE];
+            static char temp_buf[BUFFER_SIZE];
 
             LOG_ERROR("recv error: %s", strerror(errno));
             sprintf(temp_buf, "recv error: %s", strerror(errno));

@@ -13,10 +13,9 @@
 # include <sys/stat.h>
 # include <sys/un.h>
 
+# include "../common.h"
 # include "../utils/logger.h"
 # include "../client/client.h"
-
-# define NAME_BUFFER_SIZE 64
 
 int         create_socket_uds(int type, char* path);
 char*       create_socket_name(char const* name);

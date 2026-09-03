@@ -119,7 +119,7 @@ bool    set_new_stream(int client_fd, t_player* player)
 
 char*   get_stream_time(t_player* player)
 {
-    char        buffer[STREAM_BUFFER_SIZE];
+    char        buffer[BUFFER_SIZE];
     long long   pos;
     long        hour, minute, second, msecond;
 

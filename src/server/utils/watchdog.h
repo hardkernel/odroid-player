@@ -6,11 +6,12 @@
 
 # include <assert.h>
 # include <stdlib.h>
+
+# include "../common.h"
 # include "../send/send.h"
 # include "../player/player.h"
 
 # define WATCHDOG_TIMEOUT 1
-# define WTDG_BUFFER_SIZE 128
 
 typedef struct s_player t_player;
 

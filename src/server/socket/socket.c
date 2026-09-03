@@ -55,7 +55,7 @@ int create_socket_uds(int type, char* path)
 
 char*   create_socket_name(char const* name)
 {
-    char    buffer[NAME_BUFFER_SIZE];
+    char    buffer[BUFFER_SIZE];
     char*   socket_name;
     int     ret;
     size_t  cnt;

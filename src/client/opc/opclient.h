@@ -16,6 +16,7 @@
 # include <sys/un.h>
 # include <unistd.h>
 
+# include "../common.h"
 # include "./monitor/monitor.h"
 # include "./receive/receive.h"
 # include "./response/response.h"
@@ -29,7 +30,6 @@
 # define SERVER_TIMEOUT 3
 # define CLIENT_TIMEOUT 3
 # define MAX_CONNECT_WAIT 30
-# define BUFFER_SIZE 64
 
 typedef struct s_monitor t_monitor;
 typedef struct s_queue t_queue;

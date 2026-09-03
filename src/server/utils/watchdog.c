@@ -66,7 +66,7 @@ loop:
 
         if (triggered == false)
         {
-            char    msg[WTDG_BUFFER_SIZE];
+            char    msg[BUFFER_SIZE];
 
             sprintf(msg, "watchdog timeout: %s\n", strerror(errno));
             LOG_ERROR(msg);

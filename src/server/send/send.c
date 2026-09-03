@@ -199,7 +199,7 @@ static bool send_response_length(int client_fd, size_t len, int* timeout)
         }
         else
         {
-            static char temp_buf[SEND_BUFFER_SIZE];
+            static char temp_buf[BUFFER_SIZE];
 
             LOG_ERROR("send error: %s", strerror(errno));
             sprintf(temp_buf, "send error: %s", strerror(errno));
@@ -230,7 +230,7 @@ static bool send_response_message(int client_fd, void* send_buf, size_t len,
         }
         else
         {
-            static char temp_buf[SEND_BUFFER_SIZE];
+            static char temp_buf[BUFFER_SIZE];
 
             LOG_ERROR("send error: %s", strerror(errno));
             sprintf(temp_buf, "send error: %s", strerror(errno));

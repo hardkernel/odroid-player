@@ -9,6 +9,7 @@
 
 # include "board.h"
 # include "../client/client.h"
+# include "../common.h"
 # include "../playlist/playlist.h"
 # include "../response/response.h"
 # include "../server/server.h"
@@ -16,8 +17,6 @@
 # include "../utils/queue.h"
 # include "../utils/logger.h"
 # include "../utils/watchdog.h"
-
-# define BUFFER_SIZE 1024
 
 typedef struct s_client_pool    t_client_pool;
 typedef struct s_playlist       t_playlist;
