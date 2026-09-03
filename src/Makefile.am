@@ -47,11 +47,9 @@ plugin_LTLIBRARIES += libopserver_odroidr1.la libopserver_odroidc5.la
 libopserver_odroidr1_la_SOURCES = boards/odroidr1/odroidr1.c \
                                   boards/board_common.c \
                                   server/utils/logger.c
-libopserver_odroidr1_la_LDFLAGS = -module
 libopserver_odroidc5_la_SOURCES = boards/odroidc5/odroidc5.c \
                                   boards/board_common.c \
                                   server/utils/logger.c
-libopserver_odroidc5_la_LDFLAGS = -module
 
 bin_PROGRAMS = odroid-player odroid-player-client
 odroid_player_SOURCES = server/main.c \
@@ -71,11 +69,10 @@ odroid_player_SOURCES = server/main.c \
                         server/utils/watchdog.c \
                         message/message.pb-c.c
 odroid_player_CFLAGS = $(GST_CFLAGS) $(PROTOBUF_C_CFLAGS)
-odroid_player_LDFLAGS = $(GST_LIBS) $(PROTOBUF_C_LIBS)
-odroid_player_LDFLAGS += -module -avoid-version
+odroid_player_LDFLAGS = $(GST_LIBS) $(GST_BASE_LIBS) $(GST_PLUGINS_BASE_LIBS) \
+                        $(PROTOBUF_C_LIBS)
 odroid_player_LDFLAGS += -lgstpbutils-1.0 -lgsttag-1.0 -lgstaudio-1.0 \
-                         -lgstvideo-1.0 \
-                         $(GST_BASE_LIBS) $(GST_LIBS) $(GST_PLUGINS_BASE_LIBS)
+                         -lgstvideo-1.0
 odroid_player_LDFLAGS += -ldl
 
 odroid_player_client_SOURCES = client/main.c \
@@ -83,6 +80,5 @@ odroid_player_client_SOURCES = client/main.c \
                                message/message.pb-c.c
 odroid_player_client_CFLAGS = $(GST_CFLAGS) $(PROTOBUF_C_CFLAGS)
 odroid_player_client_LDFLAGS = $(GST_LIBS) $(PROTOBUF_C_LIBS)
-odroid_player_client_LDFLAGS += -module -avoid-version
 odroid_player_client_LDADD = libopclient.la
 
