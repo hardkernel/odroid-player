@@ -154,11 +154,6 @@ bool    prepare_player(t_player* player, char** filelist)
         return false;
     }
 
-    for (size_t i = 0; filelist[i] != NULL; i++)
-    {
-        free(filelist[i]);
-    }
-
     ret = load_board(player->board_handler);
     if (ret == EXIT_FAILURE)
     {

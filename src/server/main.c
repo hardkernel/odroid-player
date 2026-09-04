@@ -205,6 +205,7 @@ int main(int argc, char **argv)
     is_loop = true;
     log_level = QUIET;
     memset(filelist, 0, sizeof(filelist));
+
     handle_argument(argc, argv, &is_loop, &log_level, filelist);
 
     if (access(SERVER_SOCKET_PATH, F_OK) == 0)
@@ -229,6 +230,8 @@ int main(int argc, char **argv)
         free_filelist(filelist);
         goto close_player;
     }
+
+    free_filelist(filelist);
 
     ret = start_player(player);
     if (ret == false)
