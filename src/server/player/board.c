@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Phillip Choi for Hardkernel
 // SPDX-License-Identifier: Apache-2.0
 
+#include <stdio.h>
 #include <assert.h>
 #include "board.h"
 
@@ -120,8 +121,6 @@ void    clear_board(t_board_handler* handler)
 
     char**  env_list;
 
-    dlclose(handler->board_handle);
-
     env_list = handler->board_get_env_list(handler->board);
 
     if (env_list != NULL)
@@ -136,6 +135,8 @@ void    clear_board(t_board_handler* handler)
 
         free(env_list);
     }
+
+    dlclose(handler->board_handle);
 
     free(handler->board);
     free(handler);
