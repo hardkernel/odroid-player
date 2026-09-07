@@ -80,7 +80,7 @@ int main(int argc, char* argv[])
     OP_STATUS*  status;
     static bool paused;
 
-    log_level = QUIET;
+    log_level = ERROR;
     handle_argument(argc, argv, &log_level);
 
     opc_set_log_level(log_level);

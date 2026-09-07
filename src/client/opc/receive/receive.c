@@ -37,12 +37,12 @@ void*   run_receiver(void* data)
         }
         else
         {
-            LOG_TRACE("received - status: %d, cmd: %d, type: %d, idx: %d", 
+            LOG_DEBUG("received - status: %d, cmd: %d, type: %d, idx: %d",
                       recv_msg->status, recv_msg->cmd, recv_msg->type, 
                       recv_msg->idx);
             for (int i = 0; i < recv_msg->n_data; i++)
             {
-                LOG_TRACE("received - %s", recv_msg->data[i]);
+                LOG_DEBUG("received - %s", recv_msg->data[i]);
             }
         }
 

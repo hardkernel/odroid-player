@@ -5,10 +5,10 @@
 
 #define PROGRAM_NAME "odroid-player"
 
-static int  log_level = QUIET;
+static int  log_level = ERROR;
 
 static const char*  level_names[] = {
-    "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL"
+    "FATAL", "ERROR", "WARN", "INFO", "DEBUG"
 };
 
 void    set_log_level(int level)
@@ -22,7 +22,7 @@ void    logger(int level, const char* file, int line, const char* fmt, ...)
     long            second, usec;
     va_list         args;
 
-    if (level < log_level)
+    if (level > log_level)
     {
         return;
     }

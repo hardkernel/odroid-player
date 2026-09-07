@@ -33,8 +33,8 @@ static void print_usage(void)
     printf("\t--file=FILE\t\tset playlist using a text file\n");
     printf("\t--help\t\t\tprint this help\n");
     printf("\t--loop=FALSE\t\tdisable loop (default is true)\n");
-    printf("\t--log-level=LEVEL\tset log level. 0 is the most verbose, "
-           "6 is to disable log message (default is 6)");
+    printf("\t--log-level=LEVEL\tset log level. 0: FATAL, 1: ERROR, 2: WARN,"
+           " 3: INFO, 4: DEBUG (default: 1)");
     printf("\n\n");
 }
 
@@ -129,10 +129,13 @@ static void handle_option(char* arg, char** filelist, bool* file_flag,
     }
     else if (sscanf(arg, "--log-level=%d", &log_level) > 0)
     {
-        if (0 <= log_level && log_level <= 6)
+        if (log_level < 0 || log_level > 4)
         {
-            *level = log_level;
+            printf("invalid log level index: %d\n", log_level);
+            exit(EXIT_SUCCESS);
         }
+
+        *level = log_level;
     }
     else if (safe_sscanf(arg, "--file=%%%ds", file_name, sizeof(file_name)) > 0)
     {
@@ -203,7 +206,7 @@ int main(int argc, char **argv)
     }
 
     is_loop = true;
-    log_level = QUIET;
+    log_level = ERROR;
     memset(filelist, 0, sizeof(filelist));
 
     handle_argument(argc, argv, &is_loop, &log_level, filelist);

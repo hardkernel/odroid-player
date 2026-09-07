@@ -102,7 +102,7 @@ void    clear_queue(t_queue* queue)
     {
         temp = cur->next;
 
-        LOG_TRACE("cleaning node... %d", cur->client_fd);
+        LOG_DEBUG("cleaning node... %d", cur->client_fd);
         remove_node(cur);
 
         cur = temp;
@@ -187,7 +187,7 @@ t_node* dequeue(t_queue* queue)
     queue->head = cur->next;
     queue->size--;
 
-    LOG_TRACE("queue size after dequeue: %ld", queue->size);
+    LOG_DEBUG("queue size after dequeue: %ld", queue->size);
     pthread_mutex_unlock(&queue->queue_mutex);
 
     return cur;

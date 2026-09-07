@@ -10,16 +10,13 @@
 
 typedef enum
 {
-    TRACE,
-    DEBUG,
-    INFO,
-    WARN,
-    ERROR,
     FATAL,
-    QUIET
+    ERROR,
+    WARN,
+    INFO,
+    DEBUG
 } e_log_level;
 
-# define LOG_TRACE(...) logger(TRACE, __func__, __LINE__, __VA_ARGS__)
 # define LOG_DEBUG(...) logger(DEBUG, __func__, __LINE__, __VA_ARGS__)
 # define LOG_INFO(...)  logger(INFO,  __func__, __LINE__, __VA_ARGS__)
 # define LOG_WARN(...)  logger(WARN,  __func__, __LINE__, __VA_ARGS__)

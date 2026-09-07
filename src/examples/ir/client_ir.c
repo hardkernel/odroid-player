@@ -343,7 +343,7 @@ int main(int argc, char* argv[])
     char*   device_path;
 
 
-    log_level = 6; /* QUIET */
+    log_level = 0; /* FATAL */
     handle_argument(argc, argv, &log_level);
 
     if (getuid() != 0)

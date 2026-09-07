@@ -118,7 +118,7 @@ void*   run_server(void* data)
                 continue;
             }
 
-            LOG_TRACE("got message from client %d: %s, %d", client_id,
+            LOG_DEBUG("got message from client %d: %s, %d", client_id,
                                                             client_msg->data[0],
                                                             client_msg->type);
 

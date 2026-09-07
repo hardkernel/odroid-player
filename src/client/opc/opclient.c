@@ -482,7 +482,7 @@ char**  opc_status_get_data(OP_STATUS* status)
 
 void    opc_set_log_level(e_log_level log_level)
 {
-    if (log_level < TRACE || log_level > QUIET)
+    if (log_level < FATAL || log_level > DEBUG)
     {
         LOG_ERROR("invalid log level range");
         return;

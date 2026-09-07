@@ -68,7 +68,7 @@ void*   run_response(void* data)
             break;
         }
 
-        LOG_TRACE("node: client_fd: %d, client_id: %d, msg_idx: %d,"
+        LOG_DEBUG("node: client_fd: %d, client_id: %d, msg_idx: %d,"
                   " type: %d, cmd: %d, n_data: %ld, data[0]: %s", 
                   node->client_fd, node->client_id, node->msg_idx,
                   node->type, node->cmd, node->n_data, node->data[0]);
@@ -180,7 +180,7 @@ static char**   execute_command(t_node* node, t_player* player, Status* status,
         ret = check_stream_is_set(node->client_fd, player->client_pool);
         if (ret == false)
         {
-            LOG_TRACE("set new stream to %d", node->client_fd);
+            LOG_DEBUG("set new stream to %d", node->client_fd);
             set_new_stream(node->client_fd, player); /* create new stream */
         }
 

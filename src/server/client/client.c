@@ -149,7 +149,7 @@ void    remove_client(int client_fd, t_client_pool* client_pool)
                          client_pool);
 
     pthread_mutex_lock(&client_pool->client_mutex);
-    LOG_TRACE("removing client %d...", client_fd);
+    LOG_DEBUG("removing client %d...", client_fd);
 
     close(client_fd);
     client_pool->client_cnt--;
@@ -182,7 +182,7 @@ void    remove_client_stream(int stream_fd, t_client_pool* client_pool)
     }
     
     pthread_mutex_lock(&client_pool->client_mutex);
-    LOG_TRACE("removing client stream: %d... idx: %d", stream_fd, idx);
+    LOG_DEBUG("removing client stream: %d... idx: %d", stream_fd, idx);
 
     close(stream_fd);
     client_pool->client_arr[idx].stream_fd = 0;

@@ -43,12 +43,12 @@ OP_STATUS*  get_command_response(OP_CLIENT* client)
             break;
         }
 
-        LOG_TRACE("skip diff node: %d, msg_idx: %d", node->msg_idx, 
+        LOG_DEBUG("skip diff node: %d, msg_idx: %d", node->msg_idx,
                                                      client->msg_idx);
         remove_node(node);
     }
 
-    LOG_TRACE("response: %d, %d, %d, %ld, %p", status->status, status->type, 
+    LOG_DEBUG("response: %d, %d, %d, %ld, %p", status->status, status->type,
                                                status->msg_idx, status->n_data,
                                                status->data);
 
@@ -93,7 +93,7 @@ OP_STATUS*  get_message_response(OP_CLIENT* client)
         return NULL;
     }
 
-    LOG_TRACE("response: %d, %d, %d, %ld, %p", status->status, status->type, 
+    LOG_DEBUG("response: %d, %d, %d, %ld, %p", status->status, status->type,
                                                status->msg_idx, status->n_data,
                                                status->data);
 

@@ -537,7 +537,7 @@ static pid_t    spawn_child(const char* uri, t_player* player)
 
         /* Send child stdout/stderr to /dev/null on higher log_level
          * so it does not interfere the parent's logs. */
-        if (player->log_level >= 4)
+        if (player->log_level <= 3)
         {
             int devnull = open("/dev/null", O_WRONLY);
             if (devnull >= 0)

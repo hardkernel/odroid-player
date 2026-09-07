@@ -100,7 +100,7 @@ void    remove_queue(t_queue* queue)
     {
         temp = cur->next;
 
-        LOG_TRACE("cleaning msg_idx %d node...", cur->msg_idx);
+        LOG_DEBUG("cleaning msg_idx %d node...", cur->msg_idx);
         remove_node(cur);
 
         cur = temp;
@@ -204,7 +204,7 @@ t_node* dequeue(t_queue* queue)
     queue->head = cur->next;
     queue->size--;
 
-    LOG_TRACE("queue size after dequeue: %ld", queue->size);
+    LOG_DEBUG("queue size after dequeue: %ld", queue->size);
     pthread_mutex_unlock(&queue->queue_mutex);
 
     return cur;
@@ -243,7 +243,7 @@ t_node* dequeue_conditional(t_queue* queue, int msg_idx)
     {
         if (cur->next->msg_idx > msg_idx)
         {
-            LOG_TRACE("another msg_idx found: %d, %d", msg_idx, 
+            LOG_DEBUG("another msg_idx found: %d, %d", msg_idx,
                                                        cur->next->msg_idx);
             pthread_mutex_unlock(&queue->queue_mutex);
             return NULL;
@@ -253,7 +253,7 @@ t_node* dequeue_conditional(t_queue* queue, int msg_idx)
     queue->head = cur->next;
     queue->size--;
 
-    LOG_TRACE("queue size after dequeue: %ld", queue->size);
+    LOG_DEBUG("queue size after dequeue: %ld", queue->size);
     pthread_mutex_unlock(&queue->queue_mutex);
 
     return cur;

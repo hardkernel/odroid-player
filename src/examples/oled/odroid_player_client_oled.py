@@ -171,9 +171,10 @@ def main():
     signal.signal(signal.SIGINT, handle_sigint)
 
     parser = argparse.ArgumentParser(description="odroid-player oled client")
-    parser.add_argument("--log-level", type=int, default=6,
+    parser.add_argument("--log-level", type=int, default=0,
                         help="set log level to the client. " +
-                             "0 is the most verbose and 6 is to supress message"
+                             "0: FATAL, 1: ERROR, 2: WARN, 3: INFO, 4: DEBUG " +
+                             "(default: 0)"
                        )
     args = parser.parse_args()
 

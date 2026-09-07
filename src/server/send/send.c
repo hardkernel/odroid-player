@@ -35,7 +35,7 @@ bool    send_broadcast_message(t_client_pool* client_pool, char* msg,
 
     for (int i = 0; i < client_cnt; i++)
     {
-        LOG_TRACE("sending broadcast message to %d...", client_arr[i].client_fd);
+        LOG_DEBUG("sending broadcast message to %d...", client_arr[i].client_fd);
 
         ret = send_notify_message(client_arr[i].client_fd, msg, msg_idx,
                                   status, CMD_TYPE__BRDCAST, cmd);
@@ -96,7 +96,7 @@ bool    send_notify_message(int client_fd, char* msg, int msg_idx,
 
     amessage__pack(&send_msg, send_buf);
 
-    LOG_TRACE("sending notify message to %d...", client_fd);
+    LOG_DEBUG("sending notify message to %d...", client_fd);
 
     conv_len = htonl(send_len);
     ret = send(client_fd, &conv_len, sizeof(conv_len), 0);
@@ -160,7 +160,7 @@ bool    send_response(t_node* node, t_player* player, Status status,
 
     amessage__pack(&send_msg, send_buf);
 
-    LOG_TRACE("sending response message to %d...", node->client_fd);
+    LOG_DEBUG("sending response message to %d...", node->client_fd);
 
     ret = send_response_length(node->client_fd, send_len, timeout);
     if (ret == false)
