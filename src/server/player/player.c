@@ -694,7 +694,19 @@ static void* run_player(void* data)
             if (w == pid)
             {
                 /* Child finished or terminated. */
-                break;
+                if (WIFEXITED(status))
+                {
+                    int exit_code = WEXITSTATUS(status);
+                    if (exit_code != 0)
+                    {
+                        set_player_running(player, false);
+                        LOG_ERROR("child %d failed: %d\n", (int)pid, exit_code);
+                        return NULL;
+                    }
+                    LOG_DEBUG("child %d terminated normally", (int)pid);
+                    break;
+                }
+                LOG_ERROR("child %d terminated abnomally", (int)pid);
             }
             if (w < 0 && errno == EINTR)
             {
