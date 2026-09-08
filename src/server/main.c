@@ -27,9 +27,9 @@
 
 static void print_usage(void)
 {
-    printf("Usage: %s [OPTIONS] FILE1 [FILE2] [FILE3] ...", PROGRAM_NAME);
+    printf("Usage: %s [OPTIONS] PATH1 [PATH2] [PATH3] ...", PROGRAM_NAME);
     printf("\n\n");
-    printf("%s\n\n", "You must provide at least one filename to play.");
+    printf("%s\n\n", "You must provide at least one file path to play.");
     printf("\t--file=FILE\t\tset playlist using a text file\n");
     printf("\t--help\t\t\tprint this help\n");
     printf("\t--loop=FALSE\t\tdisable loop (default is true)\n");
@@ -41,7 +41,7 @@ static void print_usage(void)
 static int  safe_sscanf(const char* data, const char* format, char* buffer,
                         size_t buf_len)
 {
-    char    safe_format[32];
+    char    safe_format[BUFFER_SIZE];
 
     if (buf_len == 0)
     {
@@ -53,45 +53,77 @@ static int  safe_sscanf(const char* data, const char* format, char* buffer,
     return sscanf(data, safe_format, buffer);
 }
 
-static void to_lower(char* buffer)
+static char*    purify_filename(char* filename)
 {
-    size_t  buf_len;
+    char*   start;
+    char*   end;
 
-    buf_len = strlen(buffer);
-    if (buf_len == 0)
+    if (filename == NULL)
     {
-        return;
+        return NULL;
     }
 
-    for (int i = 0; i < buf_len; i++)
+    start = filename;
+    while (isspace((unsigned char)*start))
     {
-        buffer[i] = tolower(buffer[i]);
+        start++;
     }
+
+    if (*start == '\0')
+    {
+        *filename = '\0';
+        return NULL;
+    }
+
+    end = start + strlen(start) - 1;
+    while (end > start && isspace((unsigned char)*end))
+    {
+        end--;
+    }
+
+    end[1] = '\0';
+
+    if (start != filename)
+    {
+        memmove(filename, start, strlen(start) + 1);
+    }
+
+    return filename;
 }
 
 static void free_filelist(char** filelist)
 {
     size_t  idx;
 
-    if (filelist == NULL)
-    {
-        return;
-    }
+    assert(filelist != NULL);
 
     idx = 0;
     while (filelist[idx] != NULL)
     {
-        free(filelist[idx++]);
+        if (filelist[idx] != NULL)
+        {
+            free(filelist[idx]);
+            filelist[idx] = 0;
+            idx++;
+        }
     }
 }
 
-static void handle_filelist(char* file, char** filelist)
+static void fill_filelist(char* file, char** filelist)
 {
     static size_t   file_idx;
     char            buffer[BUFFER_SIZE];
 
-    if (file_idx > MAX_FILENUM || file == NULL)
+    assert(filelist != NULL);
+
+    if (file == NULL || file[0] == '\0')
     {
+        return;
+    }
+
+    if (file_idx > MAX_FILENUM)
+    {
+        printf("Too many files to play: %ld/%d\n", file_idx, MAX_FILENUM);
         return;
     }
 
@@ -101,93 +133,148 @@ static void handle_filelist(char* file, char** filelist)
         return;
     }
 
+    if (strlen(file) + 7 >= BUFFER_SIZE)
+    {
+        printf("file path is too long\n");
+        return;
+    }
+
     snprintf(buffer, sizeof(buffer), "file://%s", file);
+
     filelist[file_idx++] = strdup(buffer);
 }
 
-static void handle_option(char* arg, char** filelist, bool* file_flag,
-                          bool* is_loop, int* level)
+static bool check_option(char* arg, char* file_name, bool* file_flag,
+                         bool* is_loop, int* level)
 {
     FILE*   file;
-    char    file_name[BUFFER_SIZE];
-    char    file_buff[BUFFER_SIZE];
-    char    loop[8];
+    char    loop_buf[CHAR_BIT];
+    char    log_buf[CHAR_BIT];
     int     log_level;
 
     if (strncmp(arg, "--help", 7) == 0)
     {
         print_usage();
-        exit(EXIT_SUCCESS);
+        return false;
     }
-    else if (safe_sscanf(arg, "--loop=%%%ds", loop, sizeof(loop)) > 0)
+    else if (safe_sscanf(arg, "--loop=%%%ds", loop_buf, sizeof(loop_buf)) > 0)
     {
-        to_lower(loop);
-        if (strncmp(loop, "false", 6) == 0 || strncmp(loop, "0", 2) == 0)
+        for (int i = 0; i < strlen(loop_buf); i++)
+        {
+            loop_buf[i] = tolower(loop_buf[i]);
+        }
+
+        if (strncmp(loop_buf, "false", 6) == 0 || strncmp(loop_buf, "0", 2) == 0)
         {
             *is_loop = false;
         }
     }
-    else if (sscanf(arg, "--log-level=%d", &log_level) > 0)
+    else if (safe_sscanf(arg, "--log-level=%%%ds", log_buf, sizeof(log_buf)) > 0)
     {
+        for (int i = 0; i < 8 && log_buf[i] != '\0'; i++)
+        {
+            if (isdigit(log_buf[i]) == 0)
+            {
+                printf("invalid log index: %s\n", log_buf);
+                return false;
+            }
+        }
+
+        log_level = atoi(log_buf);
+
         if (log_level < 0 || log_level > 4)
         {
             printf("invalid log level index: %d\n", log_level);
-            exit(EXIT_SUCCESS);
+            return false;
         }
 
         *level = log_level;
     }
-    else if (safe_sscanf(arg, "--file=%%%ds", file_name, sizeof(file_name)) > 0)
+    else if (safe_sscanf(arg, "--file=%%%ds", file_name, BUFFER_SIZE) > 0)
     {
+        if (*file_flag == true)
+        {
+            printf("only one file should be provided\n");
+            return false;
+        }
+
         *file_flag = true;
-
-        file = fopen(file_name, "rt");
-        if (file == NULL)
-        {
-            printf("couldn't open file %s: %s\n", file_name, strerror(errno));
-            return;
-        }
-
-        while (fgets(file_buff, BUFFER_SIZE, file) != NULL)
-        {
-            handle_filelist(strtok(file_buff, "\n"), filelist);
-        }
-
-        fclose(file);
     }
     else
     {
         printf("Invalid option\n");
-        exit(EXIT_FAILURE);
+        return false;
     }
+
+    return true;
 }
 
-static void handle_argument(int argc, char* argv[], bool* is_loop, int* level, 
+static bool handle_argument(int argc, char* argv[], bool* is_loop, int* level, 
                             char** filelist)
 {
+    FILE*   file;
     bool    file_flag;
+    bool    file_path_flag;
+    char    file_name[BUFFER_SIZE];
+    char    file_buf[BUFFER_SIZE];
+    char*   file_ptr;
+    bool    ret;
 
     file_flag = false;
+    file_path_flag = false;
+
     for (int i = 1; i < argc; i++)
     {
         if (strncmp(argv[i], "--", 2) == 0)
         {
-            handle_option(argv[i], filelist, &file_flag, is_loop, level);
+            ret = check_option(argv[i], file_name, &file_flag, is_loop, level);
+            if (ret == false)
+            {
+                return false;
+            }
+
+            if (file_flag == true)
+            {
+                if (file_path_flag == true)
+                {
+                    printf("specify file and path both is not allowed\n");
+                    return false;
+                }
+
+                file = fopen(file_name, "rt");
+                if (file == NULL)
+                {
+                    printf("couldn't open file: %s: %s\n", file_name, strerror(errno));
+                    return false;
+                }
+
+                while (fgets(file_buf, BUFFER_SIZE, file) != NULL)
+                {
+                    purify_filename(file_buf);
+                    fill_filelist(file_buf, filelist);
+                }
+
+                fclose(file);
+            }
         }
-    }
-
-    if (file_flag == true)
-    {
-        return;
-    }
-
-    for (int i = 1; i < argc; i++)
-    {
-        if (strncmp(argv[i], "--", 2))
+        else
         {
-            handle_filelist(argv[i], filelist);
+            if (file_flag == true)
+            {
+                printf("specify file and path both is not allowed\n");
+                return false;
+            }
+
+            purify_filename(argv[i]);
+            fill_filelist(argv[i], filelist);
+            if (file_path_flag == false)
+            {
+                file_path_flag = true;
+            }
         }
     }
+
+    return true;
 }
 
 int main(int argc, char **argv)
@@ -199,9 +286,9 @@ int main(int argc, char **argv)
 
     if (argc < 2)
     {
-        printf("Usage: %s [OPTIONS] FILE1 [FILE2] [FILE3] ...", PROGRAM_NAME);
+        printf("Usage: %s [OPTIONS] PATH1 [PATH2] [PATH3] ...", PROGRAM_NAME);
         printf("\n\n");
-        printf("%s\n\n", "You must provide at least one filename to play.");
+        printf("%s\n\n", "You must provide at least one file path to play.");
         return EXIT_FAILURE;
     }
 
@@ -209,7 +296,13 @@ int main(int argc, char **argv)
     log_level = ERROR;
     memset(filelist, 0, sizeof(filelist));
 
-    handle_argument(argc, argv, &is_loop, &log_level, filelist);
+    ret = handle_argument(argc, argv, &is_loop, &log_level, filelist);
+    if (ret == false)
+    {
+        printf("couldn't parse command argument\n");
+        free_filelist(filelist);
+        return EXIT_FAILURE;
+    }
 
     if (access(SERVER_SOCKET_PATH, F_OK) == 0)
     {
