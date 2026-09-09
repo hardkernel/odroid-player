@@ -44,10 +44,11 @@ static void sigchld_handler(int signum)
 
 t_player*   create_player(bool is_loop, int log_level)
 {
-    t_player*       player;
-    t_playlist*     playlist;
-    t_client_pool*  client_pool;
-    t_queue*        queue;
+    t_player*           player;
+    t_playlist*         playlist;
+    t_client_pool*      client_pool;
+    t_queue*            queue;
+    t_board_handler*    board_handler;
 
     set_log_level(log_level);
 
@@ -85,16 +86,21 @@ t_player*   create_player(bool is_loop, int log_level)
         return NULL;
     }
 
-    player->board_handler = (t_board_handler*)malloc(sizeof(t_board_handler));
-    if (player->board_handler == NULL)
+    board_handler = create_board();
+    if (board_handler == NULL)
     {
-        LOG_FATAL("malloc error: %s", strerror(errno));
+        LOG_ERROR("couldn't create board handler");
+        free(player);
+        clear_playlist(playlist);
+        clear_client_pool(client_pool);
+        clear_queue(queue);
         return NULL;
     }
 
     player->playlist = playlist;
     player->client_pool = client_pool;
     player->queue = queue;
+    player->board_handler = board_handler;
     player->serv_thread_id = 0;
     player->resp_thread_id = 0;
     player->strm_thread_id = 0;

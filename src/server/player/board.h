@@ -5,8 +5,10 @@
 # define __BOARD_H__
 
 # include <dlfcn.h>
+# include <errno.h>
 # include <stdbool.h>
 # include <stdlib.h>
+# include <string.h>
 # include <unistd.h>
 
 # include "../utils/logger.h"
@@ -24,9 +26,10 @@ typedef struct s_board_handler
     char**  (*board_get_env_list)(void*);
 } t_board_handler;
 
-int     load_board(t_board_handler* handler);
-int     set_board(t_board_handler* handler);
-void    clear_board(t_board_handler* handler);
+int                 load_board(t_board_handler* handler);
+int                 set_board(t_board_handler* handler);
+t_board_handler*    create_board(void);
+void                clear_board(t_board_handler* handler);
 
 #endif /* __BOARD_H__ */
 
