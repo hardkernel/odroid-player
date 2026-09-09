@@ -4,13 +4,10 @@
 #ifndef __PLAYER_H__
 # define __PLAYER_H__
 
-# include <sys/types.h>
-# include <sys/time.h>
-
 # include "board.h"
+# include "playlist.h"
 # include "../client/client.h"
 # include "../common.h"
-# include "../playlist/playlist.h"
 # include "../response/response.h"
 # include "../server/server.h"
 # include "../stream/stream.h"

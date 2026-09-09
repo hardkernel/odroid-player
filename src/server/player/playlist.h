@@ -4,16 +4,8 @@
 #ifndef __PLAYLIST_H__
 # define __PLAYLIST_H__
 
-# include <assert.h>
-# include <errno.h>
-# include <stdbool.h>
-# include <stddef.h>
-# include <stdlib.h>
-# include <string.h>
-
+# include "../common.h"
 # include "../utils/logger.h"
-
-# define MAX_FILENUM 128
 
 typedef struct s_playlist
 {

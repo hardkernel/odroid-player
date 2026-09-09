@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Phillip Choi for Hardkernel
 // SPDX-License-Identifier: Apache-2.0
 
-#include <stdio.h>
-#include <assert.h>
 #include "board.h"
 
 char const* board_whitelist[] = {
@@ -10,7 +8,7 @@ char const* board_whitelist[] = {
     "odroidr1"
 };
 
-int load_board(t_board_handler* handler)
+bool    load_board(t_board_handler* handler)
 {
     int count = sizeof(board_whitelist) / sizeof(board_whitelist[0]);
     int i;
@@ -19,7 +17,7 @@ int load_board(t_board_handler* handler)
 
     for (i = 0; i < count; i++)
     {
-        char    lib_path[256];
+        char    lib_path[BUFFER_SIZE];
 
         snprintf(lib_path, sizeof(lib_path), "%slibopserver_%s.so",
                  BOARD_LIB_PATH, board_whitelist[i]);
@@ -27,24 +25,24 @@ int load_board(t_board_handler* handler)
         handler->board_handle = dlopen(lib_path, RTLD_LAZY);
         if (handler->board_handle == NULL)
         {
-            LOG_DEBUG("Couldn't load %s\n", lib_path);
+            LOG_DEBUG("couldn't load %s", lib_path);
             continue;
         }
 
-        LOG_DEBUG("Loaded %s\n", lib_path);
+        LOG_DEBUG("loaded %s", lib_path);
         break;
     }
 
     if (handler->board_handle == NULL)
     {
-        LOG_ERROR("Failed to load any board plugin from whitelist");
-        return EXIT_FAILURE;
+        LOG_ERROR("failed to load any board plugin from whitelist");
+        return false;
     }
 
     handler->board_init = dlsym(handler->board_handle, "board_init");
     if (handler->board_init == NULL)
     {
-        LOG_ERROR("board_init: %s\n", dlerror());
+        LOG_ERROR("board_init: %s", dlerror());
         goto error;
     }
 
@@ -52,7 +50,7 @@ int load_board(t_board_handler* handler)
                                           "board_get_board_name");
     if (handler->board_get_board_name == NULL)
     {
-        LOG_ERROR("board_get_board_name: %s\n", dlerror());
+        LOG_ERROR("board_get_board_name: %s", dlerror());
         goto error;
     }
 
@@ -60,7 +58,7 @@ int load_board(t_board_handler* handler)
                                           "board_get_video_sink");
     if (handler->board_get_video_sink == NULL)
     {
-        LOG_ERROR("board_get_video_sink: %s\n", dlerror());
+        LOG_ERROR("board_get_video_sink: %s", dlerror());
         goto error;
     }
 
@@ -68,7 +66,7 @@ int load_board(t_board_handler* handler)
                                           "board_get_audio_sink");
     if (handler->board_get_audio_sink == NULL)
     {
-        LOG_ERROR("board_get_audio_sink: %s\n", dlerror());
+        LOG_ERROR("board_get_audio_sink: %s", dlerror());
         goto error;
     }
 
@@ -76,19 +74,20 @@ int load_board(t_board_handler* handler)
                                         "board_get_env_list");
     if (handler->board_get_env_list == NULL)
     {
-        LOG_ERROR("board_get_env_list: %s\n", dlerror());
+        LOG_ERROR("board_get_env_list: %s", dlerror());
         goto error;
     }
 
-    return EXIT_SUCCESS;
+    return true;
 
 error:
     dlclose(handler->board_handle);
     handler->board_handle = NULL;
-    return EXIT_FAILURE;
+
+    return false;
 }
 
-int set_board(t_board_handler* handler)
+bool    set_board(t_board_handler* handler)
 {
     char*   board_name;
 
@@ -97,22 +96,22 @@ int set_board(t_board_handler* handler)
     handler->board = handler->board_init();
     if (handler->board == NULL)
     {
-        LOG_ERROR("Failed to init board");
-        return EXIT_FAILURE;
+        LOG_ERROR("failed to init board");
+        return false;
     }
 
     board_name = handler->board_get_board_name(handler->board);
     if (board_name == NULL)
     {
-        LOG_ERROR("Failed to get board name");
-        return EXIT_FAILURE;
+        LOG_ERROR("failed to get board name");
+        return false;
     }
 
-    LOG_INFO("Player board name: %s", board_name);
+    LOG_INFO("player board name: %s", board_name);
 
     free(board_name);
 
-    return EXIT_SUCCESS;
+    return true;
 }
 
 t_board_handler*    create_board(void)

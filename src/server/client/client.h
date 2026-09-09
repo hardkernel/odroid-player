@@ -4,14 +4,8 @@
 #ifndef __CLIENT_H__
 # define __CLIENT_H__
 
-# include <errno.h>
-# include <fcntl.h>
-# include <stdbool.h>
-# include <sys/select.h>
-# include <sys/socket.h>
-# include <unistd.h>
-
-# include "../socket/socket.h"
+# include "../common.h"
+# include "../utils/socket.h"
 # include "../player/player.h"
 
 # define MAX_CLIENTS 8

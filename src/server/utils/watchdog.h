@@ -4,9 +4,6 @@
 #ifndef __WATCHDOG_H__
 # define __WATCHDOG_H__
 
-# include <assert.h>
-# include <stdlib.h>
-
 # include "../common.h"
 # include "../send/send.h"
 # include "../player/player.h"

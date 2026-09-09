@@ -4,15 +4,6 @@
 #ifndef __SOCKET_H__
 # define __SOCKET_H__
 
-# include <errno.h>
-# include <fcntl.h>
-# include <stdlib.h>
-# include <stdio.h>
-# include <sys/socket.h>
-# include <string.h>
-# include <sys/stat.h>
-# include <sys/un.h>
-
 # include "../common.h"
 # include "../utils/logger.h"
 # include "../client/client.h"

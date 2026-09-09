@@ -4,8 +4,9 @@
 #ifndef __SERVER_H__
 # define __SERVER_H__
 
+# include "receive.h"
+# include "../common.h"
 # include "../client/client.h"
-# include "../receive/receive.h"
 # include "../player/player.h"
 # include "../utils/logger.h"
 # include "../utils/queue.h"

@@ -15,27 +15,23 @@
  * limitations under the License.
  */
 
- /*
-  * This file has been modified by Phillip Choi (phillip.choi@hardkernel.com).
-  * Original copyright belongs to Amlogic Corporation under Apache License 2.0.
-  */
+/*
+ * This file has been modified by Phillip Choi (phillip.choi@hardkernel.com).
+ * Original copyright belongs to Amlogic Corporation under Apache License 2.0.
+ */
 
-#include <ctype.h>
 #include "player/player.h"
 
 #define PROGRAM_NAME "odroid-player"
 
 static void print_usage(void)
 {
-    printf("Usage: %s [OPTIONS] PATH1 [PATH2] [PATH3] ...", PROGRAM_NAME);
-    printf("\n\n");
-    printf("%s\n\n", "You must provide at least one file path to play.");
-    printf("\t--file=FILE\t\tset playlist using a text file\n");
-    printf("\t--help\t\t\tprint this help\n");
-    printf("\t--loop=FALSE\t\tdisable loop (default is true)\n");
-    printf("\t--log-level=LEVEL\tset log level. 0: FATAL, 1: ERROR, 2: WARN,"
-           " 3: INFO, 4: DEBUG (default: 1)");
-    printf("\n\n");
+    fprintf(stderr, "Usage: %s [OPTIONS] PATH1 [PATH2] ...\n\n", PROGRAM_NAME);
+    fprintf(stderr, "\t--file=FILE\t\tset playlist using a text file\n");
+    fprintf(stderr, "\t--help\t\t\tprint this help\n");
+    fprintf(stderr, "\t--loop=FALSE\t\tdisable loop (default is true)\n");
+    fprintf(stderr, "\t--log-level=LEVEL\tset log level. 0: FATAL, 1: ERROR, "
+                    "2:WARN, 3: INFO, 4: DEBUG (default: 1)\n\n");
 }
 
 static int  safe_sscanf(const char* data, const char* format, char* buffer,
@@ -123,19 +119,19 @@ static void fill_filelist(char* file, char** filelist)
 
     if (file_idx > MAX_FILENUM)
     {
-        printf("Too many files to play: %ld/%d\n", file_idx, MAX_FILENUM);
+        LOG_ERROR("Too many files to play: %ld/%d", file_idx, MAX_FILENUM);
         return;
     }
 
     if (access(file, F_OK) != 0)
     {
-        printf("couldn't access %s: %s\n", file, strerror(errno));
+        LOG_ERROR("couldn't access %s: %s", file, strerror(errno));
         return;
     }
 
     if (strlen(file) + 7 >= BUFFER_SIZE)
     {
-        printf("file path is too long\n");
+        LOG_ERROR("file path is too long");
         return;
     }
 
@@ -155,7 +151,7 @@ static bool check_option(char* arg, char* file_name, bool* file_flag,
     if (strncmp(arg, "--help", 7) == 0)
     {
         print_usage();
-        return false;
+        return true;
     }
     else if (safe_sscanf(arg, "--loop=%%%ds", loop_buf, sizeof(loop_buf)) > 0)
     {
@@ -175,7 +171,7 @@ static bool check_option(char* arg, char* file_name, bool* file_flag,
         {
             if (isdigit(log_buf[i]) == 0)
             {
-                printf("invalid log index: %s\n", log_buf);
+                LOG_ERROR("invalid log index: %s", log_buf);
                 return false;
             }
         }
@@ -184,7 +180,7 @@ static bool check_option(char* arg, char* file_name, bool* file_flag,
 
         if (log_level < 0 || log_level > 4)
         {
-            printf("invalid log level index: %d\n", log_level);
+            LOG_ERROR("invalid log level: %d", log_level);
             return false;
         }
 
@@ -194,7 +190,7 @@ static bool check_option(char* arg, char* file_name, bool* file_flag,
     {
         if (*file_flag == true)
         {
-            printf("only one file should be provided\n");
+            LOG_ERROR("only one file should be provided");
             return false;
         }
 
@@ -202,7 +198,7 @@ static bool check_option(char* arg, char* file_name, bool* file_flag,
     }
     else
     {
-        printf("Invalid option\n");
+        LOG_ERROR("Invalid option");
         return false;
     }
 
@@ -213,11 +209,11 @@ static bool handle_argument(int argc, char* argv[], bool* is_loop, int* level,
                             char** filelist)
 {
     FILE*   file;
+    char*   file_ptr;
     bool    file_flag;
     bool    file_path_flag;
     char    file_name[BUFFER_SIZE];
     char    file_buf[BUFFER_SIZE];
-    char*   file_ptr;
     bool    ret;
 
     file_flag = false;
@@ -237,14 +233,15 @@ static bool handle_argument(int argc, char* argv[], bool* is_loop, int* level,
             {
                 if (file_path_flag == true)
                 {
-                    printf("specify file and path both is not allowed\n");
+                    LOG_ERROR("specify file and path both is not allowed");
                     return false;
                 }
 
                 file = fopen(file_name, "rt");
                 if (file == NULL)
                 {
-                    printf("couldn't open file: %s: %s\n", file_name, strerror(errno));
+                    LOG_ERROR("couldn't open file: %s: %s", file_name,
+                              strerror(errno));
                     return false;
                 }
 
@@ -261,12 +258,13 @@ static bool handle_argument(int argc, char* argv[], bool* is_loop, int* level,
         {
             if (file_flag == true)
             {
-                printf("specify file and path both is not allowed\n");
+                LOG_ERROR("specify file and path both is not allowed");
                 return false;
             }
 
             purify_filename(argv[i]);
             fill_filelist(argv[i], filelist);
+
             if (file_path_flag == false)
             {
                 file_path_flag = true;
@@ -286,9 +284,9 @@ int main(int argc, char **argv)
 
     if (argc < 2)
     {
-        printf("Usage: %s [OPTIONS] PATH1 [PATH2] [PATH3] ...", PROGRAM_NAME);
-        printf("\n\n");
-        printf("%s\n\n", "You must provide at least one file path to play.");
+        fprintf(stderr, "You must provide at least one file to play.\n\n");
+        fprintf(stderr, "Usage: %s [OPTIONS] PATH1 [PATH2] ...", PROGRAM_NAME);
+        fprintf(stderr, "\n\n");
         return EXIT_FAILURE;
     }
 
@@ -299,14 +297,14 @@ int main(int argc, char **argv)
     ret = handle_argument(argc, argv, &is_loop, &log_level, filelist);
     if (ret == false)
     {
-        printf("couldn't parse command argument\n");
+        LOG_ERROR("couldn't parse command line argument");
         free_filelist(filelist);
         return EXIT_FAILURE;
     }
 
     if (access(SERVER_SOCKET_PATH, F_OK) == 0)
     {
-        printf("Player is already running, or socket is not removed.\n");
+        LOG_ERROR("socket(%s) is not removed.\n", SERVER_SOCKET_PATH);
         free_filelist(filelist);
         return EXIT_FAILURE;
     }
@@ -329,6 +327,8 @@ int main(int argc, char **argv)
 
     free_filelist(filelist);
 
+    LOG_INFO("player start");
+
     ret = start_player(player);
     if (ret == false)
     {
@@ -341,7 +341,7 @@ int main(int argc, char **argv)
 close_player:
     clear_player(player);
 
-    LOG_INFO("player quit\n");
+    LOG_INFO("player quit");
 
     return EXIT_SUCCESS;
 }

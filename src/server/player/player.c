@@ -1,12 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Phillip Choi for Hardkernel
 // SPDX-License-Identifier: Apache-2.0
 
-#include <signal.h>
-#include <sys/wait.h>
-#include <unistd.h>
-#include <string.h>
-#include <fcntl.h>
-
 #include "player.h"
 
 #define GST_LAUNCH_BIN  "/usr/bin/gst-launch-1.0"
@@ -17,8 +11,6 @@ static void*    run_player(void* data);
 static pid_t    spawn_child(const char* uri, t_player* player);
 static bool     forward_playlist(t_player* player);
 static bool     backward_playlist(t_player* player);
-
-/* ---------------- signal handling ---------------- */
 
 static void interrupt_handler(int signum)
 {
@@ -39,8 +31,6 @@ static void sigchld_handler(int signum)
 {
     (void)signum;
 }
-
-/* ---------------- main functions ---------------- */
 
 t_player*   create_player(bool is_loop, int log_level)
 {
@@ -161,14 +151,14 @@ bool    prepare_player(t_player* player, char** filelist)
     }
 
     ret = load_board(player->board_handler);
-    if (ret == EXIT_FAILURE)
+    if (ret == false)
     {
         LOG_ERROR("failed to load board plugin on player");
         return false;
     }
 
     ret = set_board(player->board_handler);
-    if (ret == EXIT_FAILURE)
+    if (ret == false)
     {
         LOG_ERROR("failed to set board plugin on player");
         return false;
@@ -453,8 +443,6 @@ long long   get_player_position(t_player* player)
     return delta_us * 1000LL;
 }
 
-/* ---------------- internals ---------------- */
-
 static pid_t    spawn_child(const char* uri, t_player* player)
 {
     pid_t   pid;
@@ -517,13 +505,13 @@ static pid_t    spawn_child(const char* uri, t_player* player)
             if (env_key == NULL)
                 break;
 
-            LOG_DEBUG("ENV KEY: %s", env_key);
+            LOG_DEBUG("env key: %s", env_key);
 
             env_val = env_list[idx++];
             if (env_val == NULL)
                 break;
 
-            LOG_DEBUG("ENV VALUE: %s", env_val);
+            LOG_DEBUG("env value: %s", env_val);
 
             setenv(env_key, env_val, 1);
         }
@@ -738,8 +726,8 @@ static void* run_player(void* data)
                sizeof(player->child_start_time));
         pthread_mutex_unlock(&player->play_mutex);
 
-        LOG_DEBUG("play loop: child %d exited (status=0x%x), command=%d",
-                  (int)pid, status, (int)pending);
+        LOG_DEBUG("play loop: child %d exited, command=%d",
+                  (int)pid, (int)pending);
 
         if (!get_player_running(player))
         {

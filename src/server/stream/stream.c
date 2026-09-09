@@ -24,7 +24,7 @@ void*   run_stream(void* data)
     sigemptyset(&empty_mask);
     init_set(&write_set);
 
-    LOG_INFO("stream thread is running...\n");
+    LOG_INFO("stream thread is running...");
 
     while (get_player_running(player) == true)
     {

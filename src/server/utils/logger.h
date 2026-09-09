@@ -4,9 +4,7 @@
 #ifndef __LOGGER_H__
 # define __LOGGER_H__
 
-# include <stdio.h>
-# include <stdarg.h>
-# include <time.h>
+# include "../common.h"
 
 typedef enum
 {

@@ -22,7 +22,7 @@ void*   run_watchdog(void* data)
     sigaddset(&mask, SIGUSR2);
 
     tv.tv_sec = 0;
-    tv.tv_nsec = 100000000L; /* 100ms */
+    tv.tv_nsec = MSECOND; /* 100ms */
 
     LOG_INFO("watchdog thread is running...");
 

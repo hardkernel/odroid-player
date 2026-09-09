@@ -54,18 +54,19 @@ libopserver_odroidc5_la_SOURCES = boards/odroidc5/odroidc5.c \
 bin_PROGRAMS = odroid-player odroid-player-client
 odroid_player_SOURCES = server/main.c \
                         server/client/client.c \
-                        server/player/player.c \
                         server/player/board.c \
-                        server/playlist/playlist.c \
-                        server/receive/receive.c \
+                        server/player/player.c \
+                        server/player/playlist.c \
+                        server/response/command.c \
                         server/response/response.c \
                         server/send/send.c \
+                        server/server/receive.c \
                         server/server/server.c \
-                        server/socket/socket.c \
                         server/stream/stream.c \
                         server/utils/fd_set.c \
                         server/utils/logger.c \
                         server/utils/queue.c \
+                        server/utils/socket.c \
                         server/utils/watchdog.c \
                         message/message.pb-c.c
 odroid_player_CFLAGS = $(GST_CFLAGS) $(PROTOBUF_C_CFLAGS)

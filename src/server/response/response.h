@@ -4,6 +4,8 @@
 #ifndef __RESPONSE_H__
 # define __RESPONSE_H__
 
+# include "command.h"
+# include "../common.h"
 # include "../player/player.h"
 # include "../client/client.h"
 # include "../send/send.h"
@@ -13,8 +15,6 @@
 # include "../utils/queue.h"
 
 # define RESEND_COUNT 3
-
-typedef char*   (*AGMP_CMD)(Status*, t_player*);
 
 void*   run_response(void* data);
 

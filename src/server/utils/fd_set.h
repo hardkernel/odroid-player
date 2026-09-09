@@ -4,9 +4,7 @@
 #ifndef __FD_SET_H__
 # define __FD_SET_H__
 
-# include <signal.h>
-# include <sys/select.h>
-
+# include "../common.h"
 # include "../utils/logger.h"
 # include "../player/player.h"
 

@@ -4,14 +4,6 @@
 #ifndef __RECEIVE_H__
 # define __RECEIVE_H__
 
-# include <errno.h>
-# include <stdbool.h>
-# include <stddef.h>
-# include <stdint.h>
-# include <stdlib.h>
-# include <string.h>
-# include <netinet/in.h>
-
 # include "../common.h"
 # include "../send/send.h"
 # include "../utils/logger.h"

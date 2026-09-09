@@ -4,14 +4,7 @@
 #ifndef __QUEUE_H__
 # define __QUEUE_H__
 
-# include <errno.h>
-# include <stdbool.h>
-# include <stddef.h>
-# include <stdio.h>
-# include <stdlib.h>
-# include <string.h>
-# include <pthread.h>
-
+# include "../common.h"
 # include "../utils/logger.h"
 # include "../../message/message.pb-c.h"
 
