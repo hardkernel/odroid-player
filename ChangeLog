@@ -7,3 +7,8 @@ odroid-player (1.1.0)
 odroid-player (1.2.0)
     * Change to plugin-based structure to support multiple boards
         * Supports ODROID-C5, ODROID-R1
+
+odroid-player (1.2.1)
+    * Imporve command line argument handling
+    * Change log order
+    * Refactor project
