@@ -125,18 +125,18 @@ char*   get_stream_time(t_player* player)
 
     assert(player != NULL);
 
-    memset(buffer, 0, sizeof(buffer));
-
     pos = get_player_position(player);
     if (pos < 0)
     {
         pos = 0;
     }
 
+    memset(buffer, 0, sizeof(buffer));
+
     hour = pos / (SECOND * 60 * 60);
     minute = (pos / (SECOND * 60)) % 60;
     second = (pos / SECOND) % 60;
-    msecond = (pos % SECOND) / 100000000;
+    msecond = (pos % SECOND) / MSECOND;
 
     sprintf(buffer, "%ld:%02ld:%02ld.%ld", hour, minute, second, msecond);
 

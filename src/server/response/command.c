@@ -15,23 +15,23 @@ static char*    cmd_none(Status* status, t_player* player)
 static char*    cmd_play(Status* status, t_player* player)
 {
     bool    paused;
-    bool    no_child;
+    bool    no_pipeline;
 
     assert(player != NULL);
 
     *status = STATUS__SUCCESS;
 
     pthread_mutex_lock(&player->play_mutex);
-    paused = player->child_paused;
-    no_child = (player->child_pid == 0);
+    paused = player->paused;
+    no_pipeline = (player->pipeline == 0);
     pthread_mutex_unlock(&player->play_mutex);
 
     if (paused)
     {
-        /* SIGSTOP → SIGCONT */
+        /* PAUSED -> PLAYING */
         command_player(player, PLAY_CMD_RESUME);
     }
-    else if (no_child)
+    else if (no_pipeline)
     {
         command_player(player, PLAY_CMD_REPLAY);
     }
@@ -44,7 +44,7 @@ static char*    cmd_stop(Status* status, t_player* player)
 
     *status = STATUS__SUCCESS;
 
-    /* terminate running child */
+    /* terminate running pipeline */
     command_player(player, PLAY_CMD_STOP);
 
     return strdup("stop");
@@ -56,7 +56,7 @@ static char*    cmd_pause(Status* status, t_player* player)
 
     *status = STATUS__SUCCESS;
 
-    /* SIGSTOP running child */
+    /* PLAYING -> PAUSED */
     command_player(player, PLAY_CMD_PAUSE);
 
     return strdup("pause");

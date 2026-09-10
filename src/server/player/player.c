@@ -3,12 +3,9 @@
 
 #include "player.h"
 
-#define GST_LAUNCH_BIN  "/usr/bin/gst-launch-1.0"
-
 t_player*   g_player;
 
 static void*    run_player(void* data);
-static pid_t    spawn_child(const char* uri, t_player* player);
 static bool     forward_playlist(t_player* player);
 static bool     backward_playlist(t_player* player);
 
@@ -22,14 +19,6 @@ static void interrupt_handler(int signum)
         set_player_running(g_player, false);
         stop_watchdog_timer(g_player);
     }
-}
-
-/* Capture SIGCHLD signal when child dies.
- * This makes parent wake when parent is in blocking state.
- * (waitpid, sleep) */
-static void sigchld_handler(int signum)
-{
-    (void)signum;
 }
 
 t_player*   create_player(bool is_loop, int log_level)
@@ -91,6 +80,7 @@ t_player*   create_player(bool is_loop, int log_level)
     player->client_pool = client_pool;
     player->queue = queue;
     player->board_handler = board_handler;
+    player->pipeline = NULL; // TODO
     player->serv_thread_id = 0;
     player->resp_thread_id = 0;
     player->strm_thread_id = 0;
@@ -98,18 +88,13 @@ t_player*   create_player(bool is_loop, int log_level)
     player->play_thread_id = 0;
     player->running = false;
     player->loop = is_loop;
+    player->paused = false;
+    player->stopped = false;
     player->serv_maxfd = 0;
     player->strm_maxfd = 0;
     player->prev_resp = NULL;
-
-    player->child_pid = 0;
-    player->child_paused = false;
-    player->child_stopped = false;
-    player->paused_offset_us = 0;
     player->pending_command = PLAY_CMD_NONE;
     player->log_level = log_level;
-    memset(&player->child_start_time, 0, sizeof(player->child_start_time));
-    memset(&player->pause_started, 0, sizeof(player->pause_started));
 
     FD_ZERO(&player->serv_set);
     FD_ZERO(&player->strm_set);
@@ -164,6 +149,13 @@ bool    prepare_player(t_player* player, char** filelist)
         return false;
     }
 
+    ret = init_pipeline(player->board_handler);
+    if (ret == false)
+    {
+        LOG_ERROR("failed to set GStreamer pipeline on player");
+        return false;
+    }
+
     return true;
 }
 
@@ -185,12 +177,6 @@ bool    start_player(t_player* player)
     sigaction(SIGUSR1, &sa, NULL);
     sigaction(SIGUSR2, &sa, NULL);
     sigaction(SIGPIPE, &sa, NULL);
-
-    /* Child signals */
-    sigemptyset(&sa.sa_mask);
-    sa.sa_flags = 0;
-    sa.sa_handler = sigchld_handler;
-    sigaction(SIGCHLD, &sa, NULL);
 
     sigemptyset(&mask);
     sigaddset(&mask, SIGPIPE);
@@ -242,20 +228,6 @@ void    clear_player(t_player* player)
     assert(player != NULL);
 
     set_player_running(player, false);
-
-    /* Ensure any running child got signals and exited. */
-    pthread_mutex_lock(&player->play_mutex);
-    if (player->child_pid > 0)
-    {
-        if (player->child_paused)
-        {
-            kill(player->child_pid, SIGCONT);
-            player->child_paused = false;
-        }
-        kill(player->child_pid, SIGTERM);
-    }
-    pthread_cond_signal(&player->play_cond);
-    pthread_mutex_unlock(&player->play_mutex);
 
     /* Ensure play thread is joined. */
     if (player->play_thread_id != 0)
@@ -319,12 +291,19 @@ void    set_player_running(t_player* player, bool flag)
     pthread_cond_signal(&player->queue->queue_cond);
     pthread_mutex_unlock(&player->queue->queue_mutex);
 
-    /* Wake play_loop if it is waiting in cond_wait. */
+    /* wake pipeline */
     pthread_mutex_lock(&player->play_mutex);
+    if (flag == false && player->pipeline != NULL)
+    {
+        quit_pipeline(player->pipeline);
+    }
     pthread_cond_signal(&player->play_cond);
     pthread_mutex_unlock(&player->play_mutex);
 
-    /* Send signal to pselect for same reason */
+    /* send signal to pselect for stopping threads
+     *  - response thread: will stop by queue
+     *  - player thread: will stop by pipeline
+     */
     if (flag == false)
     {
         if (player->strm_thread_id != 0)
@@ -341,7 +320,7 @@ void    set_player_running(t_player* player, bool flag)
 /* Command interface between player and server. */
 bool    command_player(t_player* player, t_player_cmd command)
 {
-    pid_t   child;
+    t_pipeline* pipeline;
 
     assert(player != NULL);
 
@@ -350,8 +329,8 @@ bool    command_player(t_player* player, t_player_cmd command)
     player->pending_command = command;
     pthread_cond_signal(&player->play_cond);
 
-    child = player->child_pid;
-    if (child > 0)
+    pipeline = player->pipeline;
+    if (pipeline > 0)
     {
         switch (command)
         {
@@ -359,36 +338,22 @@ bool    command_player(t_player* player, t_player_cmd command)
             case PLAY_CMD_PREV:
             case PLAY_CMD_STOP:
             case PLAY_CMD_REPLAY:
-                if (player->child_paused)
-                {
-                    kill(child, SIGCONT);
-                    player->child_paused = false;
-                }
-                kill(child, SIGTERM);
+                quit_pipeline(pipeline);
                 break;
 
             case PLAY_CMD_PAUSE:
-                if (!player->child_paused)
+                if (!player->paused && pause_pipeline(pipeline))
                 {
-                    kill(child, SIGSTOP);
-                    player->child_paused = true;
-                    gettimeofday(&player->pause_started, NULL);
+                    LOG_DEBUG("PAUSED");
+                    player->paused = true;
                 }
                 break;
 
             case PLAY_CMD_RESUME:
-                if (player->child_paused)
+                if (player->paused && play_pipeline(pipeline))
                 {
-                    struct timeval now;
-                    long long pause_us;
-                    gettimeofday(&now, NULL);
-                    pause_us =
-                        (long long)(now.tv_sec - player->pause_started.tv_sec)
-                            * 1000000LL
-                            + (now.tv_usec - player->pause_started.tv_usec);
-                    player->paused_offset_us += pause_us;
-                    kill(child, SIGCONT);
-                    player->child_paused = false;
+                    LOG_DEBUG("RESUME");
+                    player->paused = false;
                 }
                 break;
 
@@ -403,151 +368,38 @@ bool    command_player(t_player* player, t_player_cmd command)
 
 long long   get_player_position(t_player* player)
 {
-    struct timeval  now;
-    long long       delta_us;
-    long long       paused_us;
+    long long   pos;
 
     assert(player != NULL);
 
     pthread_mutex_lock(&player->play_mutex);
-    if (player->child_pid <= 0
-        || (player->child_start_time.tv_sec == 0
-            && player->child_start_time.tv_usec == 0))
+    if (player->pipeline == NULL)
     {
         pthread_mutex_unlock(&player->play_mutex);
         return -1;
     }
-
-    /* Calculate position based on wall-clock time. */
-    gettimeofday(&now, NULL);
-    delta_us = (long long)(now.tv_sec - player->child_start_time.tv_sec)
-                    * 1000000LL
-                    + (now.tv_usec - player->child_start_time.tv_usec);
-    delta_us -= player->paused_offset_us;
-
-    if (player->child_paused)
-    {
-        paused_us = (long long)(now.tv_sec - player->pause_started.tv_sec)
-                        * 1000000LL
-                        + (now.tv_usec - player->pause_started.tv_usec);
-        delta_us -= paused_us;
-    }
+    pos = get_pipeline_position(player->pipeline);
     pthread_mutex_unlock(&player->play_mutex);
 
-    if (delta_us < 0)
-    {
-        delta_us = 0;
-    }
-
-    /* Convert microseconds to nanoseconds */
-    return delta_us * 1000LL;
+    return pos;
 }
 
-static pid_t    spawn_child(const char* uri, t_player* player)
+long long   get_player_duration(t_player* player)
 {
-    pid_t   pid;
+    long long   dur;
 
-    if (uri == NULL)
+    assert(player != NULL);
+
+    pthread_mutex_lock(&player->play_mutex);
+    if (player->pipeline == NULL)
     {
+        pthread_mutex_unlock(&player->play_mutex);
         return -1;
     }
+    dur = get_pipeline_duration(player->pipeline);
+    pthread_mutex_unlock(&player->play_mutex);
 
-    pid = fork();
-    if (pid < 0)
-    {
-        LOG_ERROR("fork failed: %s", strerror(errno));
-        return -1;
-    }
-
-    if (pid == 0)
-    {
-        /* Restore default signal to child process. Child process needs 
-         * default signal behavior to handle gst-launch cleanly. */
-        signal(SIGTERM, SIG_DFL);
-        signal(SIGINT,  SIG_DFL);
-        signal(SIGCHLD, SIG_DFL);
-        signal(SIGPIPE, SIG_DFL);
-        signal(SIGUSR1, SIG_DFL);
-        signal(SIGUSR2, SIG_DFL);
-
-        sigset_t mask;
-        sigemptyset(&mask);
-        pthread_sigmask(SIG_SETMASK, &mask, NULL);
-
-        t_board_handler*    handler;
-        char                video_sink[BUFFER_SIZE];
-        char                audio_sink[BUFFER_SIZE];
-        char                uri_path[BUFFER_SIZE];
-        char*               temp;
-        char**              env_list;
-        int                 idx;
-
-        handler = player->board_handler;
-
-        temp = handler->board_get_video_sink(handler->board);
-        snprintf(video_sink, sizeof(video_sink), "video-sink=%s", temp);
-        free(temp);
-
-        temp = handler->board_get_audio_sink(handler->board);
-        snprintf(audio_sink, sizeof(audio_sink), "audio-sink=%s", temp);
-        free(temp);
-
-        snprintf(uri_path, sizeof(uri_path), "uri=%s", uri);
-
-        env_list = handler->board_get_env_list(handler->board);
-        idx = 0;
-        while (env_list != NULL && env_list[idx] != NULL)
-        {
-            char*   env_key;
-            char*   env_val;
-
-            env_key = env_list[idx++];
-            if (env_key == NULL)
-                break;
-
-            LOG_DEBUG("env key: %s", env_key);
-
-            env_val = env_list[idx++];
-            if (env_val == NULL)
-                break;
-
-            LOG_DEBUG("env value: %s", env_val);
-
-            setenv(env_key, env_val, 1);
-        }
-
-        LOG_DEBUG("uri: %s, video-sink: %s, audio-sink: %s",
-                  uri_path, video_sink, audio_sink);
-
-        char* const argv[] = {
-            "gst-launch-1.0",
-            "-e",
-            "playbin",
-            uri_path,
-            video_sink,
-            audio_sink,
-            NULL
-        };
-
-        /* Send child stdout/stderr to /dev/null on higher log_level
-         * so it does not interfere the parent's logs. */
-        if (player->log_level <= 3)
-        {
-            int devnull = open("/dev/null", O_WRONLY);
-            if (devnull >= 0)
-            {
-                dup2(devnull, 1);
-                dup2(devnull, 2);
-                close(devnull);
-            }
-        }
-
-        execvp(GST_LAUNCH_BIN, argv);
-
-        _exit(127);
-    }
-
-    return pid;
+    return dur;
 }
 
 static bool forward_playlist(t_player* player)
@@ -564,6 +416,7 @@ static bool forward_playlist(t_player* player)
         {
             return false;
         }
+        LOG_DEBUG("end of filelist, but loop enabled");
         cur = 0; /* loop */
     }
 
@@ -602,25 +455,27 @@ static bool backward_playlist(t_player* player)
 }
 
 /* Player thread for continuous media playback.
- * Playback is handled by child process.
+ * Playback is handled by pipeline.
  */
 static void* run_player(void* data)
 {
-    t_player*       player = (t_player*)data;
-    int             status;
-    pid_t           pid;
-    char*           uri;
-    int             cur;
-    t_player_cmd    pending;
-    t_player_cmd    wakeup;
+    t_player*           player;
+    t_pipeline*         pipeline;
+    t_pipeline_event    event;
+    char*               uri;
+    int                 cur, ret;
+    t_player_cmd        pending;
+    t_player_cmd        wakeup;
+
+    player = (t_player*)data;
 
     LOG_INFO("player thread is running...");
 
     while (get_player_running(player) == true)
     {
-        /* Child is not created yet. Waiting for the command. */
+        /* pipeline is not created yet. waiting for the command. */
         pthread_mutex_lock(&player->play_mutex);
-        while (player->child_stopped
+        while (player->stopped
                && player->pending_command == PLAY_CMD_NONE
                && get_player_running(player))
         {
@@ -633,12 +488,12 @@ static void* run_player(void* data)
             break;
         }
 
-        /* Case: STOP -> NEXT | PREV */
-        if (player->child_stopped && player->pending_command != PLAY_CMD_NONE)
+        /* Case: STOP -> NEXT | PREV | PLAY */
+        if (player->stopped && player->pending_command != PLAY_CMD_NONE)
         {
             wakeup = player->pending_command;
             player->pending_command = PLAY_CMD_NONE;
-            player->child_stopped = false;
+            player->stopped = false;
             pthread_mutex_unlock(&player->play_mutex);
 
             if (wakeup == PLAY_CMD_NEXT)
@@ -663,82 +518,57 @@ static void* run_player(void* data)
             break;
         }
 
-        LOG_DEBUG("play loop: spawning child for uri=%s", uri);
+        LOG_DEBUG("spawning pipeline for uri: %s", uri);
 
-        /* Create new child for playback */
-        pid = spawn_child(uri, player);
-        if (pid < 0)
+        /* Create new GStreamer pipeline for playback */
+        pipeline = create_pipeline(player->board_handler, uri);
+        if (pipeline == NULL)
         {
-            LOG_ERROR("failed to spawn child for uri=%s", uri);
+            LOG_ERROR("failed to create pipeline for uri: %s", uri);
             usleep(500 * 1000); /* 500 ms */
             continue;
         }
 
         pthread_mutex_lock(&player->play_mutex);
-        player->child_pid = pid;
-        player->child_paused = false;
-        player->paused_offset_us = 0;
-        gettimeofday(&player->child_start_time, NULL);
+        player->pipeline = pipeline;
+        player->paused = false;
         pthread_mutex_unlock(&player->play_mutex);
 
-        /* Wait until child is finished or terminated. */
-        while (true)
+        /* Change pipeline state to PLAY */
+        ret = play_pipeline(pipeline);
+        if (ret == false)
         {
-            pid_t w = waitpid(pid, &status, 0);
-            if (w == pid)
-            {
-                /* Child finished or terminated. */
-                if (WIFEXITED(status))
-                {
-                    int exit_code = WEXITSTATUS(status);
-                    if (exit_code != 0)
-                    {
-                        set_player_running(player, false);
-                        LOG_ERROR("child %d failed: %d\n", (int)pid, exit_code);
-                        return NULL;
-                    }
-                    LOG_DEBUG("child %d terminated normally", (int)pid);
-                    break;
-                }
-                LOG_ERROR("child %d terminated abnomally", (int)pid);
-            }
-            if (w < 0 && errno == EINTR)
-            {
-                /* waitpit returns EINTR on SIGCHLD signals. 
-                 * Keep looping on SIGCONT | SIGSTOP.
-                 */
-                continue;
-            }
-            if (w < 0)
-            {
-                LOG_ERROR("waitpid(%d) failed: %s", pid, strerror(errno));
-                break;
-            }
+            quit_pipeline(pipeline);
         }
 
-        /* Cleanup old child state and store pending_comamnd for new child. */
+        /* Wait until pipeline detect EOS | ERROR | quit_pipeline */
+        event = run_pipeline(pipeline);
+
+        /* Cleanup current pipeline state
+         * and store pending_comamnd for new pipeline */
         pthread_mutex_lock(&player->play_mutex);
         pending = player->pending_command;
         player->pending_command = PLAY_CMD_NONE;
-        player->child_pid = 0;
-        player->child_paused = false;
-        memset(&player->child_start_time, 0,
-               sizeof(player->child_start_time));
+        player->pipeline = NULL;
+        player->paused = false;
         pthread_mutex_unlock(&player->play_mutex);
 
-        LOG_DEBUG("play loop: child %d exited, command=%d",
-                  (int)pid, (int)pending);
+        clear_pipeline(pipeline);
+        pipeline = NULL;
+
+        LOG_DEBUG("pipeline finished");
 
         if (!get_player_running(player))
         {
             break;
         }
 
-        /* back to the top and blocked in cond_wait */
+        /* Back to the loop start and blocked in cond_wait */
         if (pending == PLAY_CMD_STOP)
         {
+            LOG_DEBUG("pending: STOP");
             pthread_mutex_lock(&player->play_mutex);
-            player->child_stopped = true;
+            player->stopped = true;
             pthread_mutex_unlock(&player->play_mutex);
             continue;
         }
@@ -746,6 +576,7 @@ static void* run_player(void* data)
         /* Set previous media on playlist. */
         if (pending == PLAY_CMD_PREV)
         {
+            LOG_DEBUG("pending: PREV");
             backward_playlist(player);
             continue;
         }
@@ -753,10 +584,11 @@ static void* run_player(void* data)
         /* Set same media on playlist. */
         if (pending == PLAY_CMD_REPLAY)
         {
+            LOG_DEBUG("pending: REPLAY");
             continue;
         }
 
-        /* Default action (EOS or PLAY_CMD_NEXT) 
+        /* Default action (EOS | ERROR | PLAY_CMD_NEXT) 
          * Set next media on playlist.
          */
         if (!forward_playlist(player))

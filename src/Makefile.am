@@ -57,6 +57,7 @@ odroid_player_SOURCES = server/main.c \
                         server/player/board.c \
                         server/player/player.c \
                         server/player/playlist.c \
+                        server/player/pipeline.c \
                         server/response/command.c \
                         server/response/response.c \
                         server/send/send.c \
