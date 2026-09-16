@@ -229,11 +229,12 @@ void    clear_player(t_player* player)
 
     set_player_running(player, false);
 
-    /* Ensure play thread is joined. */
-    if (player->play_thread_id != 0)
+    /* Ensure threads are joined. */
+    if (player->play_thread_id != 0 || player->strm_thread_id != 0 ||
+        player->serv_thread_id != 0 || player->resp_thread_id != 0)
     {
-        pthread_join(player->play_thread_id, NULL);
-        player->play_thread_id = 0;
+        set_player_running(player, false);
+        wait_player(player);
     }
 
     clear_playlist(player->playlist);
@@ -257,10 +258,39 @@ void    wait_player(t_player* player)
 {
     assert(player != NULL);
 
-    pthread_join(player->strm_thread_id, NULL);
-    pthread_join(player->serv_thread_id, NULL);
-    pthread_join(player->resp_thread_id, NULL);
-    pthread_join(player->play_thread_id, NULL);
+    LOG_DEBUG("wait_player");
+
+    if (player->strm_thread_id != 0)
+    {
+        pthread_join(player->strm_thread_id, NULL);
+        pthread_mutex_lock(&player->player_mutex);
+        player->strm_thread_id = 0;
+        pthread_mutex_unlock(&player->player_mutex);
+    }
+
+    if (player->serv_thread_id != 0)
+    {
+        pthread_join(player->serv_thread_id, NULL);
+        pthread_mutex_lock(&player->player_mutex);
+        player->serv_thread_id = 0;
+        pthread_mutex_unlock(&player->player_mutex);
+    }
+
+    if (player->resp_thread_id != 0)
+    {
+        pthread_join(player->resp_thread_id, NULL);
+        pthread_mutex_lock(&player->player_mutex);
+        player->resp_thread_id = 0;
+        pthread_mutex_unlock(&player->player_mutex);
+    }
+
+    if (player->play_thread_id != 0)
+    {
+        pthread_join(player->play_thread_id, NULL);
+        pthread_mutex_lock(&player->player_mutex);
+        player->play_thread_id = 0;
+        pthread_mutex_unlock(&player->player_mutex);
+    }
 }
 
 bool    get_player_running(t_player* player)
@@ -306,14 +336,19 @@ void    set_player_running(t_player* player, bool flag)
      */
     if (flag == false)
     {
+        pthread_mutex_lock(&player->player_mutex);
+
         if (player->strm_thread_id != 0)
         {
             pthread_kill(player->strm_thread_id, SIGUSR1);
         }
+
         if (player->serv_thread_id != 0)
         {
             pthread_kill(player->serv_thread_id, SIGUSR1);
         }
+
+        pthread_mutex_unlock(&player->player_mutex);
     }
 }
 
