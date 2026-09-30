@@ -110,6 +110,9 @@ t_pipeline* create_pipeline(t_board_handler* handler, const char* uri)
     // g_signal_connect(pipeline->playbin, "element-setup", 
     //                  G_CALLBACK(setup_element_callback), NULL);
 
+    pipeline->video_sink = NULL;
+    pipeline->audio_sink = NULL;
+
     bus = gst_element_get_bus(pipeline->playbin);
     pipeline->bus_source = gst_bus_create_watch(bus);
     gst_object_unref(bus);
